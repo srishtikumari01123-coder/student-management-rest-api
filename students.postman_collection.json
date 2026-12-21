@@ -1,0 +1,456 @@
+{
+  "info": {
+    "name": "Rollbook Student REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run the entire collection in order against a local test database. It creates, updates and removes one fictional record."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Check MySQL connectivity",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Database connected\", () => pm.expect(payload.database).to.eql(\"connected\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid registration",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"ST-{{runId}}\",\n  \"name\": \"Aditi Verma\",\n  \"email\": \"invalid\",\n  \"course\": \"Data Analytics\",\n  \"year\": 9,\n  \"status\": \"Active\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Both fields flagged\", () => pm.expect(payload.fields).to.include.keys(\"email\",\"year\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register student",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"ST-{{runId}}\",\n  \"name\": \"Aditi Verma\",\n  \"email\": \"aditi.{{runId}}@example.com\",\n  \"course\": \"Data Analytics\",\n  \"year\": 2,\n  \"status\": \"Active\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"runId\", String(Date.now()));",
+              "pm.collectionVariables.unset(\"recordId\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Record created\", () => pm.expect(payload.id).to.be.above(0));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"recordId\", String(payload.id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject duplicate ID",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"ST-{{runId}}\",\n  \"name\": \"Aditi Verma\",\n  \"email\": \"other.{{runId}}@example.com\",\n  \"course\": \"Data Analytics\",\n  \"year\": 2,\n  \"status\": \"Active\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject duplicate email",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"ALT-{{runId}}\",\n  \"name\": \"Aditi Verma\",\n  \"email\": \"aditi.{{runId}}@example.com\",\n  \"course\": \"Data Analytics\",\n  \"year\": 2,\n  \"status\": \"Active\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List students",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/students",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"List includes new student\", () => pm.expect(payload.some(s=>String(s.id) === pm.collectionVariables.get(\"recordId\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retrieve by ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/students/{{recordId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Correct student\", () => pm.expect(payload.studentId).to.eql(\"ST-\"+pm.collectionVariables.get(\"runId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/students/abc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid update",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/students/{{recordId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"ST-{{runId}}\",\n  \"name\": \"Aditi Verma\",\n  \"email\": \"aditi.{{runId}}@example.com\",\n  \"course\": \"Data Analytics\",\n  \"year\": 0,\n  \"status\": \"Active\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update student",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/students/{{recordId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"ST-{{runId}}\",\n  \"name\": \"Aditi Verma\",\n  \"email\": \"aditi.{{runId}}@example.com\",\n  \"course\": \"Data Analytics\",\n  \"year\": 3,\n  \"status\": \"Pending\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Year changed\", () => pm.expect(payload.year).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read saved changes",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/students/{{recordId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Updated status persisted\", () => pm.expect(payload.status).to.eql(\"Pending\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete test record",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/students/{{recordId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm removal",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/students/{{recordId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject update after deletion",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/students/{{recordId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"ST-{{runId}}\",\n  \"name\": \"Aditi Verma\",\n  \"email\": \"aditi.{{runId}}@example.com\",\n  \"course\": \"Data Analytics\",\n  \"year\": 2,\n  \"status\": \"Active\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject repeated delete",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/students/{{recordId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject malformed JSON",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

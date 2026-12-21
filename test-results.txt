@@ -1,0 +1,99 @@
+MySQL Community Server 8.4.13 | Local test database | Newman
+
+> rollbook-student-api@1.0.0 test
+> newman run students.postman_collection.json --bail
+
+newman
+
+Rollbook Student REST API
+
+→ Check MySQL connectivity
+  GET http://127.0.0.1:3000/health [200 OK, 250B, 56ms]
+  ✓  HTTP 200
+  ✓  Database connected
+
+→ Reject invalid registration
+  POST http://127.0.0.1:3000/api/students [400 Bad Request, 434B, 15ms]
+  ✓  HTTP 400
+  ✓  Both fields flagged
+
+→ Register student
+  POST http://127.0.0.1:3000/api/students [201 Created, 478B, 55ms]
+  ✓  HTTP 201
+  ✓  Record created
+
+→ Reject duplicate ID
+  POST http://127.0.0.1:3000/api/students [409 Conflict, 269B, 9ms]
+  ✓  HTTP 409
+
+→ Reject duplicate email
+  POST http://127.0.0.1:3000/api/students [409 Conflict, 269B, 8ms]
+  ✓  HTTP 409
+
+→ List students
+  GET http://127.0.0.1:3000/api/students [200 OK, 448B, 10ms]
+  ✓  HTTP 200
+  ✓  List includes new student
+
+→ Retrieve by ID
+  GET http://127.0.0.1:3000/api/students/1 [200 OK, 446B, 7ms]
+  ✓  HTTP 200
+  ✓  Correct student
+
+→ Reject invalid ID
+  GET http://127.0.0.1:3000/api/students/abc [400 Bad Request, 266B, 7ms]
+  ✓  HTTP 400
+
+→ Reject invalid update
+  PUT http://127.0.0.1:3000/api/students/1 [400 Bad Request, 298B, 3ms]
+  ✓  HTTP 400
+
+→ Update student
+  PUT http://127.0.0.1:3000/api/students/1 [200 OK, 447B, 6ms]
+  ✓  HTTP 200
+  ✓  Year changed
+
+→ Read saved changes
+  GET http://127.0.0.1:3000/api/students/1 [200 OK, 447B, 4ms]
+  ✓  HTTP 200
+  ✓  Updated status persisted
+
+→ Delete test record
+  DELETE http://127.0.0.1:3000/api/students/1 [204 No Content, 111B, 6ms]
+  ✓  HTTP 204
+
+→ Confirm removal
+  GET http://127.0.0.1:3000/api/students/1 [404 Not Found, 248B, 2ms]
+  ✓  HTTP 404
+
+→ Reject update after deletion
+  PUT http://127.0.0.1:3000/api/students/1 [404 Not Found, 248B, 2ms]
+  ✓  HTTP 404
+
+→ Reject repeated delete
+  DELETE http://127.0.0.1:3000/api/students/1 [404 Not Found, 248B, 3ms]
+  ✓  HTTP 404
+
+→ Reject malformed JSON
+  POST http://127.0.0.1:3000/api/students [400 Bad Request, 248B, 2ms]
+  ✓  HTTP 400
+
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │               16 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │               16 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               23 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 578ms                                     │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 1.76kB (approx)                          │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 12ms [min: 2ms, max: 56ms, s.d.: 16ms] │
+└───────────────────────────────────────────────────────────────┘

@@ -1,0 +1,8 @@
+{
+  "name":"rollbook-student-api","version":"1.0.0","private":true,
+  "description":"Week 3 student management REST API",
+  "type":"module","engines":{"node":">=22"},
+  "scripts":{"start":"node server.js","db:init":"node init.js","test":"newman run students.postman_collection.json --bail","test:unit":"node --test validation.test.js"},
+  "dependencies":{"express":"^5.1.0","mysql2":"^3.14.0","dotenv":"^17.2.0"},
+  "devDependencies":{"newman":"^6.2.1"}
+}
